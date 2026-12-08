@@ -11,3 +11,154 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum ProjectRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum OperationType {
+  CREATE_TABLE
+  RENAME_TABLE
+  DELETE_TABLE
+  ADD_COLUMN
+  EDIT_COLUMN
+  DELETE_COLUMN
+  CREATE_FOREIGN_KEY
+  DELETE_FOREIGN_KEY
+  SET_PRIMARY_KEY
+  MOVE_TABLE
+}
+
+enum ConflictStatus {
+  UNRESOLVED
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedProjects Project[] @relation("ProjectOwner")
+  memberships ProjectMember[]
+  operations Operation[]
+  resolutions ConflictResolution[]
+  createdVersions DiagramVersion[]
+}
+
+model Project {
+  id String @id @default(cuid())
+  name String
+  description String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownerId String
+  owner User @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+
+  members ProjectMember[]
+  diagrams Diagram[]
+}
+
+model ProjectMember {
+  id String @id @default(cuid())
+  role ProjectRole @default(EDITOR)
+  joinedAt DateTime @default(now())
+
+  userId String
+  projectId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Diagram {
+  id String @id @default(cuid())
+  name String
+  data Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projectId String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  versions DiagramVersion[]
+  operations Operation[]
+  conflicts Conflict[]
+}
+
+model DiagramVersion {
+  id String @default(cuid())
+  versionNumber Int
+  snapshot Json
+  description String?
+  createdAt DateTime @default(now())
+
+  diagramId String
+  diagram Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  createdById String
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([diagramId, versionNumber])
+}
+
+model Operation {
+  id String @id @default(cuid())
+  type OperationType
+  payload Json
+  createdAt DateTime @default(now())
+
+  diagramId String
+  diagram Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  sourceConflicts Conflict[] @relation("SourceOperation")
+  conflictingConflicts Conflict[] @relation("ConflictingOperation")
+}
+
+model Conflict {
+  id String @id @default(cuid())
+  type String
+  description String
+  status ConflictStatus @default(UNRESOLVED)
+  details Json
+  deletedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  diagramId String
+  diagram Diagram @relation(fields: [diagramId], references: [id], onDelete: Cascade)
+
+  sourceOperationId String?
+  sourceOperation Operation? @relation("SourceOperation", fields: [sourceOperationId], references: [id], onDelete: SetNull)
+
+  conflictingOperationId String?
+  conflictingOperation Operation? @relation("ConflictingOperation", fields: [conflictingOperationId], references: [id], onDelete: SetNull)
+
+  resolutions ConflictResolution[]
+}
+
+model ConflictResolution {
+  id String @id @default(cuid())
+  action String
+  description String?
+  result Json
+  createdAt DateTime @default(now())
+
+  conflictId String
+  conflict Conflict @relation(fields: [conflictId], references: [id], onDelete: Cascade)
+
+  resolvedById String
+  resolvedBy User @relation(fields: [resolvedById], references: [id], onDelete: Restrict)
+}
