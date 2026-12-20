@@ -39,7 +39,7 @@ export default function Login() {
         <AuthLayout
             pageTitle="Login"
             title="Welcome back"
-            subtitle="Sign in to continue working on your diagrmas."
+            subtitle="Sign in to continue working on your diagrams."
             footer={
                 <p>
                     Don't have an account?{" "}
