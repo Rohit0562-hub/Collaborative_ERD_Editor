@@ -17,7 +17,7 @@ export default function ProjectList({ projects }: ProjectListProps) {
 
             const matchesSearch = project.name.toLowerCase().includes(search.toLowerCase());
 
-            const matchesFilter = filter === "ALL" || project.category === filter;
+            const matchesFilter = filter === "All" || project.category === filter;
 
             return matchesSearch && matchesFilter;
         });

@@ -13,7 +13,7 @@ export type ERTable = {
     columns: Column[];
 };
 
-export type ForeginKey = {
+export type ForeignKey = {
     id: string;
     name: string;
     sourceTableId: string;
@@ -24,5 +24,5 @@ export type ForeginKey = {
 
 export type ERDiagram = {
     tables: ERTable[];
-    foreignKeys: ForeginKey[];
+    foreignKeys: ForeignKey[];
 };
