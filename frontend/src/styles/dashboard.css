@@ -628,3 +628,252 @@
         min-width: 0;
     }
 }
+
+
+/* Modal background */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+    background: rgba(20, 32, 52, 0.45);
+    backdrop-filter: blur(3px);
+}
+
+/* Modal container */
+
+.create-project-modal {
+    width: 100%;
+    max-width: 540px;
+    max-height: 90vh;
+    overflow-y: auto;
+
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(20, 32, 52, 0.18);
+}
+
+/* Modal header */
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    padding: 24px 26px;
+    border-bottom: 1px solid #e5eaf1;
+}
+
+.modal-header h2 {
+    font-size: 20px;
+    margin: 0 0 7px;
+    color: #202c40;
+}
+
+.modal-header p {
+    font-size: 13px;
+    color: #71809a;
+    margin: 0;
+}
+
+.modal-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #71809a;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    background: #f1f4f9;
+}
+
+/* Modal form */
+
+.modal-body {
+    padding: 24px 26px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #344158;
+}
+
+.optional-label {
+    margin-left: 8px;
+    color: #9aa6b8;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+
+    border: 1px solid #dce3ed;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 13px;
+    color: #202c40;
+    outline: none;
+}
+
+.form-group input {
+    height: 44px;
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 85px;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    border-color: #3563ed;
+    box-shadow: 0 0 0 3px rgba(53, 99, 237, 0.1);
+}
+
+/* Template selection */
+
+.template-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.template-option {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    width: 100%;
+    padding: 12px;
+
+    text-align: left;
+    background: #ffffff;
+    border: 1px solid #dce3ed;
+    border-radius: 9px;
+
+    cursor: pointer;
+}
+
+.template-option:hover {
+    background: #f8faff;
+    border-color: #9bb2ff;
+}
+
+.template-option.selected {
+    background: #f2f5ff;
+    border-color: #3563ed;
+}
+
+.option-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #edf2ff;
+    color: #3563ed;
+    border-radius: 9px;
+    font-size: 19px;
+}
+
+.template-option > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.template-option strong {
+    color: #28354b;
+    font-size: 13px;
+}
+
+.template-option small {
+    color: #71809a;
+    font-size: 11px;
+}
+
+/* Error message */
+
+.modal-error {
+    color: #dc2626;
+    font-size: 12px;
+    margin: 0;
+}
+
+/* Modal footer */
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+
+    padding: 18px 26px;
+    border-top: 1px solid #e5eaf1;
+}
+
+.cancel-button,
+.create-button {
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancel-button {
+    background: #ffffff;
+    border: 1px solid #dce3ed;
+    color: #536681;
+}
+
+.cancel-button:hover {
+    background: #f7f9fc;
+}
+
+.create-button {
+    background: #3563ed;
+    border: 1px solid #3563ed;
+    color: #ffffff;
+}
+
+.create-button:hover {
+    background: #2854d8;
+}
+
+@media (max-width: 550px) {
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}

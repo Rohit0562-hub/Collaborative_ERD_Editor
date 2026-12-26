@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { dashboardProjects, type DashboardProject } from "../../data/dashboardData";
+import type { DashboardProject } from "../../data/dashboardData";
 
 import ProjectCard from "./ProjectCard";
 
-export default function ProjectList() {
+type ProjectListProps = {
+    projects: DashboardProject[];
+}
+
+export default function ProjectList({ projects }: ProjectListProps) {
 
     const [search, setSearch] = useState("");
-    const [filter, setFilter] = useState("");
-    const [sort, setSort] = useState("");
+    const [filter, setFilter] = useState("All");
+    const [sort, setSort] = useState("recent");
 
-    let filteredProjects: DashboardProject[] = 
-        dashboardProjects.filter((project) => {
+    let filteredProjects = projects.filter((project) => {
 
             const matchesSearch = project.name.toLowerCase().includes(search.toLowerCase());
 

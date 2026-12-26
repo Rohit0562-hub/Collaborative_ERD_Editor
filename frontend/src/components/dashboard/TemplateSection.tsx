@@ -1,23 +1,36 @@
-
 import TemplateCard from "./TemplateCard";
+import type { ProjectTemplate } from "./CreateProjectModal";
 
-export default function TemplateSection() {
+type TemplateSctionProps = {
+    onSelectTemplate: (template: ProjectTemplate) => void;
+}
+export default function TemplateSection({
+    onSelectTemplate
+}: TemplateSctionProps) {
 
-    const templates = [
+    const templates: {
+        icon: string;
+        title: string;
+        description: string;
+        template: ProjectTemplate;
+    }[] = [
         {
             icon: "▤",
             title: "E-commerce",
-            description: "Products, customers, orders"
+            description: "Products, customers, orders",
+            template: "ecommerce"
         },
         {
             icon: "◷",
             title: "Project management",
-            description: "Teams, tasks, milestones"
+            description: "Teams, tasks, milestones",
+            template: "project-management"
         },
         {
             icon: "+",
             title: "Blank schema",
-            description: "Start with an empty canvas"
+            description: "Start with an empty canvas",
+            template: "blank"
         }
     ];
 
