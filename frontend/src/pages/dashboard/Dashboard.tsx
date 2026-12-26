@@ -1,10 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { useAuth } from "../../context/AuthContext";
+
+import {
+    getProjects,
+    createProject as createProjectRequest
+} from "../../services/project.service";
+
+import { mapProjectToDashboard } from "../../utils/projectMapper";
+
+import type { DashboardProject } from "../../data/dashboardData";
 
 import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import DashboardSidebar from "../../components/dashboard/DashboardSidebar";
 import ProjectStats from "../../components/dashboard/ProjectStats";
 import ProjectList from "../../components/dashboard/ProjectList";
 import TemplateSection from "../../components/dashboard/TemplateSection";
+
 
 import CreateProjectModal from "../../components/dashboard/CreateProjectModal";
 
@@ -13,90 +25,84 @@ import type {
     ProjectTemplate
 } from "../../components/dashboard/CreateProjectModal";
 
-import {
-    dashboardProjects,
-    type DashboardProject
-} from "../../data/dashboardData";
-
-
-import { useAuth } from "../../context/AuthContext";
-
 import "../../styles/dashboard.css";
 
 export default function Dashboard() {
 
     const { user } = useAuth();
 
-    const [projects, setProjects] = 
-        useState<DashboardProject[]>(dashboardProjects);
+    const [projects, setProjects] = useState<DashboardProject[]>([]);
+    const [loadingProjects, setLoadingProjects] = useState(true);
+    const [projectError, setProjectError] = useState("");
 
     const [showModal, setShowModal] = useState(false);
 
-    const [selectedTemplate, setSelectedTemplate] = 
-        useState<ProjectTemplate>("blank");
+    const [selectedTemplate, setSelectedTemplate] = useState<ProjectTemplate>("blank");
 
     const firstName = user?.name?.split(" ")[0] || "there";
+
+    useEffect(() => {
+        async function loadProjects() {
+            try {
+                setLoadingProjects(true);
+                setProjectError("");
+
+                const backendProjects = await getProjects();
+
+                const mappedProjects = backendProjects.map((project) => 
+                    mapProjectToDashboard(project, user!.id)
+            );
+
+            setProjects(mappedProjects);
+            
+            } catch (error) {
+                console.error("Failed to load project:", error);
+
+                setProjectError(
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to load projects"
+                );
+            } finally {
+                setLoadingProjects(false);
+            }
+        }
+
+        if (user?.id) {
+            loadProjects();
+        }
+    }, [user?.id]);
 
     function openCreateModal(template: ProjectTemplate = "blank") {
         setSelectedTemplate(template);
         setShowModal(true);
     }
 
-    function handleCreateProject(data: CreateProjectData) {
+    async function handleCreateProject(data: CreateProjectData) {
 
-        let tables: DashboardProject["tables"] = [];
+        try {
+            setProjectError("");
 
-        if (data.template === "ecommerce") {
-            tables = [
-            {
-                name: "Customer",
-                columns: ["id · INTEGER", "name · VARCHAR"]
-            },
-            {
-                name: "Product",
-                columns: ["id · INTEGER", "name · VARCHAR"]
-            },
-            {
-                name: "Order",
-                columns: ["id · INTEGER", "customer_id · FK"]
-            }
+            const newProject = await createProjectRequest(data);
 
-        ]
-    }
+            const mappedProject = mapProjectToDashboard(
+                newProject,
+                user!.id
+            );
+            
+            setProjects((previousProjects) => [
+                mappedProject,
+                ...previousProjects
+            ]);
+        } catch (error) {
+            console.error("Failed to create project:", error);
 
-    if (data.template === "project-management") {
-        tables = [
-            {
-                name: "Team",
-                columns: ["id · INTEGER", "name · VARCHAR"]
-            },
-            {
-                name: "Project",
-                columns: ["id · INTEGER", "team_id · FK"]
-            },
-            {
-                name: "Task",
-                columns: ["id · INTEGER", "project_id · FK"]
-            }
-        ];
-    }
-
-    const newProject: DashboardProject = {
-        id: Date.now(),
-        name: data.name,
-        description: data.description || "No description provided",
-        category: "Personal",
-        lastEdited: "Just now",
-        tables
-    };
-
-    setProjects((currnetProjects) => [
-        newProject,
-        ...currnetProjects
-    ]);
-
-    setShowModal(false);
-    
+            setProjectError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to create project"
+            );
+        }
     }
 
     return (
@@ -151,7 +157,24 @@ export default function Dashboard() {
 
                     {/* Recent projects */}
 
+                    {loadingProjects ? (
+                        <p className="project-loading">
+                            Loading your projects...
+                        </p>
+                    ) : projectError ? (
+
+                        <div className="project-error">
+                            <p>{projectError}</p>
+
+                            <button onClick={() => window.location.reload()}>
+                                Try again
+                            </button>
+                        </div>
+                    ) : (
+
                     <ProjectList projects={projects} />
+
+                    )}
 
                     {/* Templates */}
 
