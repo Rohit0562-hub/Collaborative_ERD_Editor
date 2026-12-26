@@ -1,6 +1,5 @@
-
 export type DashboardProject = {
-    id: number;
+    id: string;
     name: string;
     description: string;
     category: "Personal" | "Shared";
@@ -13,7 +12,7 @@ export type DashboardProject = {
 
 export const dashboardProjects: DashboardProject[] = [
     {
-        id: 1,
+        id: "1",
         name: "E-commerce database",
         description: "Customer, order and product schema",
         category: "Personal",
@@ -30,7 +29,7 @@ export const dashboardProjects: DashboardProject[] = [
         ]
     },
     {
-        id: 2,
+        id: "2",
         name: "University portal",
         description: "Student and course relationships",
         category: "Shared",
@@ -47,7 +46,7 @@ export const dashboardProjects: DashboardProject[] = [
         ]
     },
     {
-        id: 3,
+        id: "3",
         name: "Inventory platform",
         description: "Stock, suppliers and warehouses",
         category: "Personal",
