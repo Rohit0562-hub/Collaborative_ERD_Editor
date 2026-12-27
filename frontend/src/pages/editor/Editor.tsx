@@ -1,133 +1,174 @@
-import { useState } from 'react';
-import {
-  ReactFlow,
-  Background,
-  Controls,
-  MiniMap,
-  Handle,
-  Position,
-  applyEdgeChanges,
-  applyNodeChanges,
-  type Node,
-  type Edge,
-  type NodeProps,
-} from '@xyflow/react';
 
-import '@xyflow/react/dist/style.css';
-import '../../App.css';
-import { initialDaigram } from '../../data/initialDiagram';
-import { validateDiagram } from '../../validation/validateDiagram';
+import { useState } from "react";
+import type { Edge } from "@xyflow/react";
 
+import EditorHeader from "../../components/editor/EditorHeader";
+import EditorSidebar from "../../components/editor/EditorSidebar";
+import EditorCanvas from "../../components/editor/EditorCanvas";
 
-type TableNodeData = {
-  tableId: string; 
-};
+import type { TableFlowNode } from "../../components/editor/TableNode";
 
-function TableNode({ data }: NodeProps<Node<TableNodeData>>) {
+import { initialDaigram } from "../../data/initialDiagram";
+import type { ERDiagram, ERTable } from "../../types/erd";
 
-  const table = initialDaigram.tables.find((item) => item.id === data.tableId);
+import "../../styles/editor.css";
 
-  if (!table) {
-    return null;
-  }
-
-
-  return (
-    <div className='table-node'>
-      <Handle type='target' position={Position.Bottom}></Handle>
-
-      <div className='table-header'>{table.name}</div>
-
-      {table.columns.map((column)=>(
-        <div className='table-column' key={column.id}>
-          {column.isPrimaryKey ? 'PK_' : ''}
-          {column.name}: {column.dataType}
-        </div>
-      ))}
-
-      <Handle type='source' position={Position.Top}></Handle>
-    </div>
-  );
+function createInitialNodes(diagram: ERDiagram): TableFlowNode[] {
+    return diagram.tables.map((table) => ({
+        id: table.id,
+        type: "table",
+        position: {
+            x: table.x,
+            y: table.y
+        },
+        data: {
+            table
+        }
+    }));
 }
 
-const nodeTypes = {
-  table: TableNode,
-};
-
-const initialNodes: Node<TableNodeData>[] = 
-  initialDaigram.tables.map((table) => ({
-    id: table.id,
-    type: 'table',
-    position: {x: table.x, y: table.y},
-    data: {tableId: table.id},
-  }));
-
-
-const initialEdges: Edge[] =
-  initialDaigram.foreignKeys.map((foreignKey) => ({
-    id: foreignKey.id,
-    source: foreignKey.sourceTableId,
-    target: foreignKey.targetTableId,
-    label: '1:N',
-    style: { strokeWidth: 2},
-  }));
-
-
-function App() {
-
-  const [nodes, setNodes] = useState(initialNodes);
-  const [edges, setEdges] = useState(initialEdges);
-  const validationErros = validateDiagram(initialDaigram);
-
-  return (
-    <div className='app'>
-      <header className='toolbar'>
-        <div>
-          <h1>ER Diagram Editor</h1>
-          <p>Collaborative Database Design</p>
-        </div>
-
-        <button onClick={() => {
-          setNodes(initialNodes);
-          setEdges(initialEdges);
-        }}
-        >Reset Diagram</button>
-      </header>
-      
-      <div className='validation-panel'>
-        {validationErros.length === 0 ? (
-          <p className='valid-message'>Diagram passed all semantic validation checks.</p>
-        ) : (
-          <div>
-            <h3>
-              {validationErros.length} validation error(s) found
-            </h3>
-
-            {validationErros.map((error, index) => (
-              <p key={`${error.code}-${index}`}>
-                <strong>{error.code}:</strong> {error.message}
-              </p>
-            ))}
-          </div>
-
-        )}
-      </div>
-
-      <main className='editor'>
-        <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={(changes) => setNodes((currentNodes) => applyNodeChanges(changes, currentNodes))}
-        onEdgesChange={(changes) => setEdges((currentEdges) => applyEdgeChanges(changes, currentEdges))}
-        nodeTypes={nodeTypes}
-        fitView>
-          <Background />
-          <Controls />
-          <MiniMap />
-        </ReactFlow>
-      </main>
-    </div>
-  );
+function createInitialEdges(diagram: ERDiagram): Edge[] {
+    return diagram.foreignKeys.map((foreignKey) => ({
+        id: foreignKey.id,
+        source: foreignKey.sourceTableId,
+        target: foreignKey.targetTableId,
+        label: "1:N",
+        style: {
+            stroke: "#3b82f6",
+            strokeWidth: 2
+        }
+    }));
 }
 
-export default App;
+export default function Editor() {
+
+    const [diagram, setDiagram] = useState<ERDiagram>(initialDaigram);
+
+    const [nodes, setNodes] = useState<TableFlowNode[]>(
+        () => createInitialNodes(initialDaigram)
+    );
+
+    const [edges, setEdges] = useState<Edge[]>(
+        () => createInitialEdges(initialDaigram)
+    );
+
+    const [selectedTableId, setSelectedTableId] =
+        useState<string | null>(
+            initialDaigram.tables[0]?.id ?? null
+        );
+
+    const selectedTable = diagram.tables.find(
+        (table) => table.id === selectedTableId
+    );
+
+    function handleAddTable() {
+
+        const newTable: ERTable = {
+            id: crypto.randomUUID(),
+            name: `Table ${diagram.tables.length + 1}`,
+            x: 150 + diagram.tables.length * 40,
+            y: 150 + diagram.tables.length * 40,
+            columns: [
+                {
+                    id: crypto.randomUUID(),
+                    name: "id",
+                    dataType: "INTEGER",
+                    isPrimaryKey: true
+                }
+            ]
+        };
+
+        setDiagram((current) => ({
+            ...current,
+            tables: [...current.tables, newTable]
+        }));
+
+        setNodes((current) => [
+            ...current,
+            {
+                id: newTable.id,
+                type: "table",
+                position: {
+                    x: newTable.x,
+                    y: newTable.y
+                },
+                data: {
+                    table: newTable
+                }
+            }
+        ]);
+
+        setSelectedTableId(newTable.id);
+    }
+
+    function handleSelectTable(tableId: string) {
+        setSelectedTableId(tableId);
+    }
+
+    function handleRenameTable(tableId: string, name: string) {
+
+        setDiagram((current) => ({
+            ...current,
+            tables: current.tables.map((table) =>
+                table.id === tableId
+                    ? { ...table, name }
+                    : table
+            )
+        }));
+
+        setNodes((current) =>
+            current.map((node) =>
+                node.id === tableId
+                    ? {
+                        ...node,
+                        data: {
+                            table: {
+                                ...node.data.table,
+                                name
+                            }
+                        }
+                    }
+                    : node
+            )
+        );
+    }
+
+    function handleReset() {
+        setDiagram(initialDaigram);
+        setNodes(createInitialNodes(initialDaigram));
+        setEdges(createInitialEdges(initialDaigram));
+        setSelectedTableId(initialDaigram.tables[0]?.id ?? null);
+    }
+
+    return (
+        <div className="editor-page">
+
+            <EditorHeader onReset={handleReset} />
+
+            <div className="editor-workspace">
+
+                <EditorSidebar
+                    tables={diagram.tables}
+                    selectedTable={selectedTable}
+                    onAddTable={handleAddTable}
+                    onSelectTable={handleSelectTable}
+                    onRenameTable={handleRenameTable}
+                />
+
+                <main className="editor-main">
+
+                    <EditorCanvas
+                        nodes={nodes}
+                        edges={edges}
+                        setNodes={setNodes}
+                        setEdges={setEdges}
+                        onNodeSelect={handleSelectTable}
+                    />
+
+                </main>
+
+            </div>
+
+        </div>
+    );
+}
