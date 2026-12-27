@@ -9,7 +9,7 @@ import EditorCanvas from "../../components/editor/EditorCanvas";
 import type { TableFlowNode } from "../../components/editor/TableNode";
 
 import { initialDaigram } from "../../data/initialDiagram";
-import type { ERDiagram, ERTable } from "../../types/erd";
+import type { ERDiagram, ERTable, Column } from "../../types/erd";
 
 import "../../styles/editor.css";
 
@@ -73,7 +73,9 @@ export default function Editor() {
                     id: crypto.randomUUID(),
                     name: "id",
                     dataType: "INTEGER",
-                    isPrimaryKey: true
+                    isPrimaryKey: true,
+                    isUnique: true,
+                    isNullable: false,
                 }
             ]
         };
@@ -101,36 +103,126 @@ export default function Editor() {
         setSelectedTableId(newTable.id);
     }
 
+    function updateTable(tableId: string, updatedTable: ERTable) {
+
+    setDiagram((current) => ({
+        ...current,
+        tables: current.tables.map((table) =>
+            table.id === tableId ? updatedTable : table
+        )
+    }));
+
+    setNodes((current) =>
+        current.map((node) =>
+            node.id === tableId
+                ? {
+                    ...node,
+                    data: {
+                        table: updatedTable
+                    }
+                }
+                : node
+        )
+    );
+}
+
     function handleSelectTable(tableId: string) {
         setSelectedTableId(tableId);
     }
 
     function handleRenameTable(tableId: string, name: string) {
 
-        setDiagram((current) => ({
-            ...current,
-            tables: current.tables.map((table) =>
-                table.id === tableId
-                    ? { ...table, name }
-                    : table
-            )
-        }));
-
-        setNodes((current) =>
-            current.map((node) =>
-                node.id === tableId
-                    ? {
-                        ...node,
-                        data: {
-                            table: {
-                                ...node.data.table,
-                                name
-                            }
-                        }
-                    }
-                    : node
-            )
+        const table = diagram.tables.find(
+            (item) => item.id === tableId
         );
+    
+        if (!table) return;
+    
+        updateTable(tableId, {
+            ...table,
+            name
+        });
+    }
+
+    function handleAddColumn(tableId: string) {
+
+        const table = diagram.tables.find(
+            (item) => item.id === tableId
+        );
+    
+        if (!table) return;
+    
+        const newColumn: Column = {
+            id: crypto.randomUUID(),
+            name: `column_${table.columns.length + 1}`,
+            dataType: "VARCHAR",
+            isPrimaryKey: false,
+            isUnique: false,
+            isNullable: true
+        };
+    
+        updateTable(tableId, {
+            ...table,
+            columns: [...table.columns, newColumn]
+        });
+    }
+    
+    function handleUpdateColumn(
+        tableId: string,
+        columnId: string,
+        updates: Partial<Column>
+    ) {
+    
+        const table = diagram.tables.find(
+            (item) => item.id === tableId
+        );
+    
+        if (!table) return;
+    
+        const updatedColumns = table.columns.map((column) =>
+            column.id === columnId
+                ? { ...column, ...updates }
+                : column
+        );
+    
+        updateTable(tableId, {
+            ...table,
+            columns: updatedColumns
+        });
+    }
+    
+    function handleDeleteColumn(tableId: string, columnId: string) {
+
+        const isUsedInRelationship = diagram.foreignKeys.some(
+            (foreignKey) =>
+                (foreignKey.sourceTableId === tableId &&
+                    foreignKey.sourceColumnId === columnId) ||
+                (foreignKey.targetTableId === tableId &&
+                    foreignKey.targetColumnId === columnId)
+        );
+        
+        if (isUsedInRelationship) {
+            alert("This column is used in a relationship. Remove the relationship first.");
+            return;
+        }
+    
+        const table = diagram.tables.find(
+            (item) => item.id === tableId
+        );
+    
+        if (!table) return;
+    
+        if (table.columns.length === 1) {
+            alert("A table must have at least one column.");
+            return;
+        }
+    
+        updateTable(tableId, {
+            ...table,
+            columns: table.columns.filter(
+                (column) => column.id !== columnId
+            )
+        });
     }
 
     function handleReset() {
@@ -153,6 +245,9 @@ export default function Editor() {
                     onAddTable={handleAddTable}
                     onSelectTable={handleSelectTable}
                     onRenameTable={handleRenameTable}
+                    onAddColumn={handleAddColumn}
+                    onUpdateColumn={handleUpdateColumn}
+                    onDeleteColumn={handleDeleteColumn}
                 />
 
                 <main className="editor-main">

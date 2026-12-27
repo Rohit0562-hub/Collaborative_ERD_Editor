@@ -1,8 +1,10 @@
+
 import {
     ReactFlow,
     Background,
     BackgroundVariant,
     Controls,
+    MiniMap,
     applyNodeChanges,
     applyEdgeChanges,
     type Edge,
@@ -11,6 +13,8 @@ import {
 } from "@xyflow/react";
 
 import type { Dispatch, SetStateAction } from "react";
+
+import "@xyflow/react/dist/style.css";
 
 import type { TableFlowNode } from "./TableNode";
 import TableNode from "./TableNode";
@@ -53,14 +57,39 @@ export default function EditorCanvas({
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
+                nodeTypes={nodeTypes}
+
                 onNodesChange={handleNodesChange}
                 onEdgesChange={handleEdgesChange}
-                onNodeClick={(_, node) => onNodeSelect(node.id)}
-                nodeTypes={nodeTypes}
+
+                onNodeClick={(_, node) => {
+                    onNodeSelect(node.id);
+                }}
+
+                /* Canvas positioning */
                 fitView
-                fitViewOptions={{ padding: 0.25 }}
+                fitViewOptions={{
+                    padding: 0.25
+                }}
+
+                /* Canvas movement */
+                panOnDrag
+                selectionOnDrag={false}
+
+                /* Table movement */
+                nodesDraggable
+                nodesConnectable
+
+                /* Zoom */
+                zoomOnScroll
+                zoomOnPinch
+                minZoom={0.2}
+                maxZoom={2}
+
+                /* Disable accidental deletion */
                 deleteKeyCode={null}
             >
+
                 <Background
                     variant={BackgroundVariant.Dots}
                     gap={18}
@@ -71,6 +100,12 @@ export default function EditorCanvas({
                 <Controls
                     position="bottom-center"
                     showInteractive={false}
+                />
+
+                <MiniMap
+                    position="bottom-right"
+                    pannable
+                    zoomable
                 />
 
             </ReactFlow>

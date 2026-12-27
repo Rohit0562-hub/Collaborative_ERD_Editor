@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import type { ERTable } from "../../types/erd";
+import type { ERTable, Column } from "../../types/erd";
 
 type EditorSidebarProps = {
     tables: ERTable[];
@@ -7,21 +8,48 @@ type EditorSidebarProps = {
     onAddTable: () => void;
     onSelectTable: (tableId: string) => void;
     onRenameTable: (tableId: string, name: string) => void;
+    onAddColumn: (tableId: string) => void;
+    onUpdateColumn: (
+        tableId: string,
+        columnId: string,
+        updates: Partial<Column>
+    ) => void;
+    onDeleteColumn: (tableId: string, columnId: string) => void;
 };
+
+const dataTypes = [
+    "INTEGER",
+    "VARCHAR",
+    "TEXT",
+    "BOOLEAN",
+    "DATE",
+    "DATETIME",
+    "DECIMAL",
+    "FLOAT",
+    "UUID"
+];
 
 export default function EditorSidebar({
     tables,
     selectedTable,
     onAddTable,
     onSelectTable,
-    onRenameTable
+    onRenameTable,
+    onAddColumn,
+    onUpdateColumn,
+    onDeleteColumn
 }: EditorSidebarProps) {
 
     const [search, setSearch] = useState("");
+    const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
 
     const filteredTables = tables.filter((table) =>
         table.name.toLowerCase().includes(search.toLowerCase())
     );
+
+    const selectedColumn = selectedTable?.columns.find(
+        (column) => column.id === selectedColumnId
+    ) ?? selectedTable?.columns[0];
 
     return (
         <aside className="editor-sidebar">
@@ -32,7 +60,7 @@ export default function EditorSidebar({
                 <span>{tables.length} TABLES</span>
             </div>
 
-            {/* Search */}
+            {/* Search tables */}
             <div className="table-search">
                 <span>⌕</span>
 
@@ -48,10 +76,7 @@ export default function EditorSidebar({
             <div className="table-list-heading">
                 <span>TABLES</span>
 
-                <button
-                    type="button"
-                    onClick={onAddTable}
-                >
+                <button type="button" onClick={onAddTable}>
                     + Add table
                 </button>
             </div>
@@ -66,7 +91,10 @@ export default function EditorSidebar({
                         className={`table-list-item ${
                             selectedTable?.id === table.id ? "selected" : ""
                         }`}
-                        onClick={() => onSelectTable(table.id)}
+                        onClick={() => {
+                            onSelectTable(table.id);
+                            setSelectedColumnId(null);
+                        }}
                     >
                         <span className="table-list-icon">▦</span>
 
@@ -81,9 +109,7 @@ export default function EditorSidebar({
                 ))}
 
                 {filteredTables.length === 0 && (
-                    <p className="no-tables">
-                        No tables found.
-                    </p>
+                    <p className="no-tables">No tables found.</p>
                 )}
 
             </div>
@@ -97,11 +123,9 @@ export default function EditorSidebar({
                         <span className="selected-label">Selected</span>
                     </div>
 
-                    {/* Table name */}
+                    {/* Rename table */}
                     <div className="sidebar-property-group">
-                        <label htmlFor="table-name">
-                            Table name
-                        </label>
+                        <label htmlFor="table-name">Table name</label>
 
                         <input
                             id="table-name"
@@ -116,50 +140,155 @@ export default function EditorSidebar({
                         />
                     </div>
 
-                    {/* Columns */}
+                    {/* Columns heading */}
                     <div className="sidebar-columns-heading">
                         <span>COLUMNS</span>
-                        <span>{selectedTable.columns.length} columns</span>
+
+                        <button
+                            type="button"
+                            onClick={() => onAddColumn(selectedTable.id)}
+                        >
+                            + Add column
+                        </button>
                     </div>
 
+                    {/* Column list */}
                     <div className="sidebar-column-list">
 
                         {selectedTable.columns.map((column) => (
                             <div
-                                className="sidebar-column-card"
                                 key={column.id}
+                                className={`sidebar-column-card ${
+                                    selectedColumn?.id === column.id
+                                        ? "active"
+                                        : ""
+                                }`}
+                                onClick={() => setSelectedColumnId(column.id)}
                             >
-                                <div className="sidebar-column-name">
-                                    <span>{column.name}</span>
+                                <div className="sidebar-column-top">
+
+                                    <input
+                                        className="column-name-input"
+                                        aria-label="Column name"
+                                        value={column.name}
+                                        onChange={(event) =>
+                                            onUpdateColumn(
+                                                selectedTable.id,
+                                                column.id,
+                                                { name: event.target.value }
+                                            )
+                                        }
+                                    />
 
                                     {column.isPrimaryKey && (
                                         <span className="pk-badge">PK</span>
                                     )}
+
+                                    <button
+                                        type="button"
+                                        className="delete-column-button"
+                                        title="Delete column"
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            onDeleteColumn(
+                                                selectedTable.id,
+                                                column.id
+                                            );
+                                        }}
+                                    >
+                                        ×
+                                    </button>
+
                                 </div>
 
-                                <div className="sidebar-column-details">
-                                    {column.dataType}
-                                </div>
+                                <select
+                                    className="column-type-select"
+                                    aria-label={`Data type for ${column.name}`}
+                                    value={column.dataType}
+                                    onClick={() =>
+                                        setSelectedColumnId(column.id)
+                                    }
+                                    onChange={(event) =>
+                                        onUpdateColumn(
+                                            selectedTable.id,
+                                            column.id,
+                                            { dataType: event.target.value }
+                                        )
+                                    }
+                                >
+                                    {!dataTypes.includes(column.dataType) && (
+                                        <option value={column.dataType}>
+                                            {column.dataType}
+                                        </option>
+                                    )}
+
+                                    {dataTypes.map((type) => (
+                                        <option key={type} value={type}>
+                                            {type}
+                                        </option>
+                                    ))}
+                                </select>
+
                             </div>
                         ))}
 
                     </div>
 
-                    {/* Constraints */}
-                    <div className="sidebar-constraints">
-                        <h4>CONSTRAINTS</h4>
+                    {/* Selected column constraints */}
+                    {selectedColumn && (
+                        <div className="sidebar-constraints">
 
-                        {selectedTable.columns.map((column) => (
-                            <label key={column.id}>
+                            <h4>
+                                CONSTRAINTS — {selectedColumn.name}
+                            </h4>
+
+                            <label>
                                 <input
                                     type="checkbox"
-                                    checked={column.isPrimaryKey}
-                                    readOnly
+                                    checked={selectedColumn.isPrimaryKey}
+                                    onChange={(event) =>
+                                        onUpdateColumn(
+                                            selectedTable.id,
+                                            selectedColumn.id,
+                                            { isPrimaryKey: event.target.checked }
+                                        )
+                                    }
                                 />
-                                Primary key: {column.name}
+                                Primary key
                             </label>
-                        ))}
-                    </div>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={selectedColumn.isUnique ?? false}
+                                    onChange={(event) =>
+                                        onUpdateColumn(
+                                            selectedTable.id,
+                                            selectedColumn.id,
+                                            { isUnique: event.target.checked }
+                                        )
+                                    }
+                                />
+                                Unique
+                            </label>
+
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={selectedColumn.isNullable ?? false}
+                                    onChange={(event) =>
+                                        onUpdateColumn(
+                                            selectedTable.id,
+                                            selectedColumn.id,
+                                            { isNullable: event.target.checked }
+                                        )
+                                    }
+                                />
+                                Nullable
+                            </label>
+
+                        </div>
+                    )}
 
                 </div>
             )}
@@ -170,7 +299,6 @@ export default function EditorSidebar({
                 </div>
             )}
 
-            {/* Footer */}
             <div className="sidebar-footer">
                 {tables.length} tables
             </div>
