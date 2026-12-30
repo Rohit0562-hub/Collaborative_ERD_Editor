@@ -713,3 +713,38 @@ body {
     margin: 0;
     accent-color: #3867ed;
 }
+
+.editor-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 8px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    background: white;
+}
+
+.editor-save-bar button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #3867ed;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.editor-save-bar button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.editor-error {
+    color: #dc2626;
+    font-size: 13px;
+}
+
+.editor-message {
+    padding: 30px;
+    text-align: center;
+}
