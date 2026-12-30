@@ -297,3 +297,73 @@ export async function deleteProject(
         where: { id: projectId }
     });
 }
+
+//Update an existing project's ER diagram
+
+export async function updateProjectDiagram(
+    projectId: string,
+    diagramId: string,
+    userId: string,
+    diagramData: Prisma.InputJsonValue
+) {
+
+    // Check whether the user can edit the project or not
+    const project = await prisma.project.findFirst({
+        where: {
+            id: projectId,
+            OR: [
+                { ownerId: userId },
+                {
+                    members: {
+                        some: {
+                            userId,
+                            role: "EDITOR"
+                        }
+                    }
+                }
+            ]
+        }
+    })
+
+    if (!project) {
+        return null;
+    }
+
+    //Check whether the diagram belongs to the project
+    const diagram = await prisma.diagram.findFirst({
+        where: {
+            id: diagramId,
+            projectId
+        }
+    });
+
+    if (!diagram) {
+        return null;
+    }
+
+    //Save the updated diagram
+
+    return prisma.$transaction(async (tx) => {
+        const updatedDiagram = await tx.diagram.update({
+            where: {
+                id: diagramId,
+            },
+            data: {
+                data: diagramData,
+            }
+        });
+
+        //Update the project's updatedAt timestamp
+
+        await tx.project.update({
+            where: {
+                id: projectId,
+            },
+            data: {
+                updatedAt: new Date()
+            }
+        });
+
+        return updatedDiagram;
+    })
+}

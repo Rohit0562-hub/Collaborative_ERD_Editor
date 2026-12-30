@@ -7,6 +7,7 @@ import {
     getUserProjectsController,
     getProjectByIdController,
     updateProjectController,
+    updateProjectDiagramController,
     deleteProjectController
 } from "../controllers/project.controller";
 
@@ -18,6 +19,7 @@ router.post("/", createProjectController);
 router.get("/", getUserProjectsController);
 router.get("/:id", getProjectByIdController);
 router.patch("/:id", updateProjectController);
+router.put("/:projectId/diagrams/:diagramId", updateProjectDiagramController);
 router.delete("/:id", deleteProjectController);
 
 export default router;
