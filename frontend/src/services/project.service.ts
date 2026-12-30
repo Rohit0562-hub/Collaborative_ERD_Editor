@@ -1,4 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL;
+import type { ERDiagram } from "../types/erd";
 
 export type ProjectTemplate = 
     | "blank"
@@ -14,7 +15,7 @@ export type CreateProjectData = {
 export type ProjectDiagram = {
     id: string;
     name: string;
-    data: unknown;
+    data: ERDiagram;
     updatedAt: string;
 };
 
@@ -119,6 +120,37 @@ export async function updateProject(
     const data = await handleResponse<SingleProjectResponse>(response);
 
     return data.project;
+}
+
+// Save an ER Diagram
+
+export async function saveProjectDiagram(
+    projectId: string,
+    diagramId: string,
+    diagramData: ERDiagram
+
+): Promise<ProjectDiagram> {
+    const response = await fetch (
+        `${API_URL}/projects/${projectId}/diagrams/${diagramId}`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            credentials: "include",
+            body: JSON.stringify({
+                data: diagramData
+            })
+        }
+    );
+    
+    const data = await handleResponse<{
+        success: boolean;
+        message: string;
+        diagram: ProjectDiagram;
+    }>(response);
+
+    return data.diagram;
 }
 
 //Delete a project

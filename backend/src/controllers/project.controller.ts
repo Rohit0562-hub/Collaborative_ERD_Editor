@@ -5,8 +5,10 @@ import {
     getUserProjects,
     getProjectById,
     updateProject,
-    deleteProject
+    deleteProject,
+    updateProjectDiagram
 } from "../services/project.service";
+import { Prisma } from "../generated/prisma/client";
 import { success } from "zod";
 
 // Create a new project
@@ -144,6 +146,72 @@ export async function updateProjectController(
     }
 }
 
+export async function updateProjectDiagramController (
+    req: Request,
+    res: Response
+) {
+    try {
+
+        const { projectId, diagramId } = req.params;
+        const { data } = req.body;
+
+        if (
+            typeof projectId !== "string" ||
+            typeof diagramId !== "string"
+        ) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid project or diagram ID"
+            });
+
+            return;
+        }
+
+        if (
+            !data ||
+            typeof data !== "object" ||
+            Array.isArray(data) ||
+            !Array.isArray(data.tables) ||
+            !Array.isArray(data.foreignKeys)
+        ) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid Diagram data"
+            });
+
+            return;
+        }
+
+        const diagram = await updateProjectDiagram(
+            projectId,
+            diagramId,
+            req.user!.id,
+            data as Prisma.InputJsonValue
+        );
+
+        if (!diagram) {
+            res.status(404).json({
+                success: false,
+                message: "Project or diagram not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Diagram saved successfully",
+            diagram
+        });
+
+    } catch (error) {
+        console.log("Update diagram error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to update diagram"
+        });
+    }
+}
+
 export async function deleteProjectController(
     req: Request,
     res: Response
@@ -155,7 +223,7 @@ export async function deleteProjectController(
         if (typeof id !== "string") {
             res.status(400).json({
                 success: false,
-                message: "Invaid project ID"
+                message: "Invalid project ID"
             });
             return;
         }
