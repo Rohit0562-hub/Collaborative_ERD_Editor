@@ -3,6 +3,8 @@ export type Column = {
     name: string;
     dataType: string;
     isPrimaryKey: boolean;
+    isUnique: boolean;
+    isNullable: boolean;
 };
 
 export type ERTable = {

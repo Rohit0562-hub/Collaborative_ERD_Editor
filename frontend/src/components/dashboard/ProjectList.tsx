@@ -5,9 +5,10 @@ import ProjectCard from "./ProjectCard";
 
 type ProjectListProps = {
     projects: DashboardProject[];
+    onOpenProject: (projectId: string) => void;
 }
 
-export default function ProjectList({ projects }: ProjectListProps) {
+export default function ProjectList({ projects, onOpenProject }: ProjectListProps) {
 
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
@@ -75,6 +76,7 @@ export default function ProjectList({ projects }: ProjectListProps) {
                             <ProjectCard 
                                 key={project.id}
                                 project={project}
+                                onClick={() => onOpenProject(project.id)}
                             />
                         ))}
                     </div>

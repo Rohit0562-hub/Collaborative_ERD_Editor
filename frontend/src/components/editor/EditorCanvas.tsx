@@ -1,16 +1,21 @@
+
 import {
     ReactFlow,
     Background,
     BackgroundVariant,
     Controls,
+    MiniMap,
     applyNodeChanges,
     applyEdgeChanges,
     type Edge,
+    type Connection,
     type NodeChange,
     type EdgeChange
 } from "@xyflow/react";
 
 import type { Dispatch, SetStateAction } from "react";
+
+import "@xyflow/react/dist/style.css";
 
 import type { TableFlowNode } from "./TableNode";
 import TableNode from "./TableNode";
@@ -21,6 +26,7 @@ type EditorCanvasProps = {
     setNodes: Dispatch<SetStateAction<TableFlowNode[]>>;
     setEdges: Dispatch<SetStateAction<Edge[]>>;
     onNodeSelect: (nodeId: string) => void;
+    onConnect: (connection: Connection) => void;
 };
 
 const nodeTypes = {
@@ -32,7 +38,8 @@ export default function EditorCanvas({
     edges,
     setNodes,
     setEdges,
-    onNodeSelect
+    onNodeSelect,
+    onConnect
 }: EditorCanvasProps) {
 
     function handleNodesChange(changes: NodeChange<TableFlowNode>[]) {
@@ -53,14 +60,40 @@ export default function EditorCanvas({
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
+                nodeTypes={nodeTypes}
+
                 onNodesChange={handleNodesChange}
                 onEdgesChange={handleEdgesChange}
-                onNodeClick={(_, node) => onNodeSelect(node.id)}
-                nodeTypes={nodeTypes}
+
+                onNodeClick={(_, node) => {
+                    onNodeSelect(node.id);
+                }}
+                onConnect={onConnect}
+
+                /* Canvas positioning */
                 fitView
-                fitViewOptions={{ padding: 0.25 }}
+                fitViewOptions={{
+                    padding: 0.25
+                }}
+
+                /* Canvas movement */
+                panOnDrag
+                selectionOnDrag={false}
+
+                /* Table movement */
+                nodesDraggable
+                nodesConnectable
+
+                /* Zoom */
+                zoomOnScroll
+                zoomOnPinch
+                minZoom={0.2}
+                maxZoom={2}
+
+                /* Disable accidental deletion */
                 deleteKeyCode={null}
             >
+
                 <Background
                     variant={BackgroundVariant.Dots}
                     gap={18}
@@ -71,6 +104,12 @@ export default function EditorCanvas({
                 <Controls
                     position="bottom-center"
                     showInteractive={false}
+                />
+
+                <MiniMap
+                    position="bottom-right"
+                    pannable
+                    zoomable
                 />
 
             </ReactFlow>

@@ -1,12 +1,12 @@
 import TemplateCard from "./TemplateCard";
 import type { ProjectTemplate } from "./CreateProjectModal";
 
-type TemplateSctionProps = {
+type TemplateSectionProps = {
     onSelectTemplate: (template: ProjectTemplate) => void;
 }
 export default function TemplateSection({
     onSelectTemplate
-}: TemplateSctionProps) {
+}: TemplateSectionProps) {
 
     const templates: {
         icon: string;
