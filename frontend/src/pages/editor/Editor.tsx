@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import type { Edge } from "@xyflow/react";
+import type { Edge, Connection } from "@xyflow/react";
 
 import EditorHeader from "../../components/editor/EditorHeader";
 import EditorSidebar from "../../components/editor/EditorSidebar";
 import EditorCanvas from "../../components/editor/EditorCanvas";
 
 import type { TableFlowNode } from "../../components/editor/TableNode";
-import type { ERDiagram, ERTable, Column } from "../../types/erd";
+import type { ERDiagram, ERTable, Column, ForeignKey } from "../../types/erd";
 
 import {
     getProjectById,
@@ -63,6 +63,12 @@ export default function Editor() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
+    // Relationship modal state
+    const [pendingConnection, setPendingConnection] = useState<Connection | null>(null);
+
+    const [sourceColumnId, setSourceColumnId] = useState("");
+    const [targetColumnId, setTargetColumnId] = useState("");
+    
     // Load the project and its diagram from the backend
     useEffect(() => {
 
@@ -308,11 +314,8 @@ export default function Editor() {
 
         const newColumn: Column = {
             id: crypto.randomUUID(),
-
             name: `column_${table.columns.length + 1}`,
-
             dataType: "VARCHAR",
-
             isPrimaryKey: false,
             isUnique: false,
             isNullable: true
@@ -397,19 +400,170 @@ export default function Editor() {
 
         // Prevent deleting the last column
         if (table.columns.length === 1) {
-
             alert("A table must have at least one column.");
-
             return;
         }
 
         updateTable(tableId, {
             ...table,
-
             columns: table.columns.filter(
                 (column) => column.id !== columnId
             )
         });
+    }
+
+    //Start creating a relationship between two columns
+    function handleConnect(connection: Connection) {
+        if(!diagram || !connection.source || !connection.target) {
+            return;
+        }
+
+        if (connection.source === connection.target) {
+            setError("Cannot create a relationship between the same table.");
+            return;
+        }
+
+        const sourceTable = diagram.tables.find(
+            (table) => table.id === connection.source
+        );
+
+        const targetTable = diagram.tables.find(
+            (table) => table.id === connection.target
+        );
+
+        if (!sourceTable || !targetTable) {
+            return;
+        }
+
+        const targetPrimaryKeys = targetTable.columns.filter(
+            (column) => column.isPrimaryKey
+        );
+
+        if (targetPrimaryKeys.length === 0 ) {
+            setError("The target table must have at least one primary key");
+            return;
+        }
+
+        const defaultTarget = targetPrimaryKeys[0];
+
+        const matchingSourceColumn = sourceTable.columns.find(
+            (column) => column.dataType === defaultTarget.dataType
+        );
+
+        setSourceColumnId(
+            matchingSourceColumn?.id ?? sourceTable.columns[0]?.id ?? ""
+        );
+
+        setTargetColumnId(defaultTarget.id);
+
+        setError("");
+        setPendingConnection(connection);
+    }
+
+    // Create relationship after modal confirmation
+    function handleCreateRelationship() {
+
+        if (!diagram || !pendingConnection) {
+            return;
+        }
+
+        const sourceTable = diagram.tables.find(
+            (table) => table.id === pendingConnection.source
+        );
+
+        const targetTable = diagram.tables.find(
+            (table) => table.id === pendingConnection.target
+        );
+
+        if (!sourceTable || !targetTable) {
+            return;
+        }
+
+        const sourceColumn = sourceTable.columns.find(
+            (column) => column.id === sourceColumnId
+        );
+
+        const targetColumn = targetTable.columns.find(
+            (column) => column.id === targetColumnId
+        );
+
+        if (!sourceColumn || !targetColumn) {
+            setError('Please select valid columns for the relationship.');
+            return;
+        }
+
+        if (!targetColumn.isPrimaryKey) {
+            setError("The target column must be a primary key.");
+            return;
+        }
+
+        if (sourceColumn.dataType !== targetColumn.dataType) {
+            setError("The source and target columns must have the same data type.");
+            return;
+        }
+
+        const alreadyExists = diagram.foreignKeys.some(
+            (foreignKey) =>
+                foreignKey.sourceTableId === sourceTable.id &&
+                foreignKey.sourceColumnId === sourceColumn.id &&
+                foreignKey.targetTableId === targetTable.id &&
+                foreignKey.targetColumnId === targetColumn.id
+        );
+
+        if (alreadyExists) {
+            setError("This relationship already exists.");
+            return;
+        }
+
+        const newForeignKey: ForeignKey = {
+            id: crypto.randomUUID(),
+            name: `${sourceTable.name}_${sourceColumn.name}_fk}`,
+            sourceTableId: sourceTable.id,
+            sourceColumnId: sourceColumn.id,
+            targetTableId: targetTable.id,
+            targetColumnId: targetColumn.id
+        };
+
+        const newEdge: Edge = {
+            id: newForeignKey.id,
+            source: newForeignKey.sourceTableId,
+            target: newForeignKey.targetTableId,
+            label: "1:N",
+            style: {
+                stroke: "#3b82f6",
+                strokeWidth: 2
+            }
+        };
+
+        setDiagram((current) => {
+
+            if (!current) {
+                return current;
+            }
+
+            return {
+                ...current,
+                foreignKeys: [
+                    ...current.foreignKeys,
+                    newForeignKey
+                ]
+            }
+        });
+
+        setEdges((current) => [
+            ...current,
+            newEdge
+        ]);
+
+        setPendingConnection(null);
+        setError("");
+    }
+
+    function handleCancelRelationship() {
+        setPendingConnection(null);
+        setSourceColumnId("");
+        setTargetColumnId("");
+        setError("");
     }
 
     // Reset the diagram to its last saved state
@@ -433,6 +587,18 @@ export default function Editor() {
     const selectedTable = diagram?.tables.find(
         (table) => table.id === selectedTableId
     );
+
+    const sourceTable = diagram?.tables.find(
+        (table) => table.id === pendingConnection?.source
+    );
+
+    const targetTable = diagram?.tables.find(
+        (table) => table.id === pendingConnection?.target
+    );
+
+    const targetPrimaryKeys = targetTable?.columns.filter(
+        (column) => column.isPrimaryKey
+    ) ?? [];
 
     // Loading state
     if (loading) {
@@ -506,11 +672,97 @@ export default function Editor() {
                         setNodes={setNodes}
                         setEdges={setEdges}
                         onNodeSelect={handleSelectTable}
+                        onConnect={handleConnect}
                     />
 
                 </main>
 
             </div>
+
+            {pendingConnection && sourceTable && targetTable && (
+
+                <div className="relationship-modal-backdrop">
+
+                    <div className="relationship-modal">
+
+                        <h2>Create Relationship</h2>
+
+                        <p>
+                            Connect {sourceTable.name} to {targetTable.name}
+                        </p>
+
+                        <label>
+                            Foreign key column ({sourceTable.name})
+                        </label>
+
+                        <select
+                            value={sourceColumnId}
+                            onChange={(event) => 
+                                setSourceColumnId(event.target.value)
+                            }
+                        >
+                            {sourceTable.columns.map((column) => (
+                                <option
+                                    key={column.id}
+                                    value={column.id}
+                                >
+                                    {column.name} ({column.dataType})
+                                </option>
+                            ))}
+                        </select>
+
+                        <label>
+                            Referenced primary key column ({targetTable.name})
+                        </label>
+
+                        <select
+                            value={targetColumnId}
+                            onChange={(event) => 
+                                setTargetColumnId(event.target.value)
+                            }
+                        >
+                            {targetPrimaryKeys.map((column) => (
+                                <option
+                                    key={column.id}
+                                    value={column.id}
+                                >
+                                    {column.name} ({column.dataType})
+                                </option>
+                            ))}
+                        </select>
+
+                        {error && (
+                            <p className="editor-error">
+                                {error}
+                            </p>
+                        )}
+
+                        <div className="relationship-modal-actions">
+                            <button
+                                type="button"
+                                onClick={handleCancelRelationship}
+                            >
+                                Cancel
+                            </button>
+
+                            <button 
+                                type="button"
+                                onClick={handleCreateRelationship}
+                                disabled={
+                                    !sourceColumnId ||
+                                    !targetColumnId ||
+                                    targetPrimaryKeys.length === 0
+                                }
+                            >
+                                Create Relationship
+                            </button>
+
+                        </div>
+                        
+                    </div>
+
+                </div>
+            )}
 
         </div>
     );

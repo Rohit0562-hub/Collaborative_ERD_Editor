@@ -8,6 +8,7 @@ import {
     applyNodeChanges,
     applyEdgeChanges,
     type Edge,
+    type Connection,
     type NodeChange,
     type EdgeChange
 } from "@xyflow/react";
@@ -25,6 +26,7 @@ type EditorCanvasProps = {
     setNodes: Dispatch<SetStateAction<TableFlowNode[]>>;
     setEdges: Dispatch<SetStateAction<Edge[]>>;
     onNodeSelect: (nodeId: string) => void;
+    onConnect: (connection: Connection) => void;
 };
 
 const nodeTypes = {
@@ -36,7 +38,8 @@ export default function EditorCanvas({
     edges,
     setNodes,
     setEdges,
-    onNodeSelect
+    onNodeSelect,
+    onConnect
 }: EditorCanvasProps) {
 
     function handleNodesChange(changes: NodeChange<TableFlowNode>[]) {
@@ -65,6 +68,7 @@ export default function EditorCanvas({
                 onNodeClick={(_, node) => {
                     onNodeSelect(node.id);
                 }}
+                onConnect={onConnect}
 
                 /* Canvas positioning */
                 fitView
