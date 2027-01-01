@@ -14,6 +14,11 @@ import {
     saveProjectDiagram
 } from "../../services/project.service";
 
+import {
+    validateDiagram,
+    type DiagramValidationError
+} from "../../utils/diagramValidator";
+
 import "../../styles/editor.css";
 
 // Convert the diagram tables into React Flow nodes
@@ -68,6 +73,8 @@ export default function Editor() {
 
     const [sourceColumnId, setSourceColumnId] = useState("");
     const [targetColumnId, setTargetColumnId] = useState("");
+
+    const [ validationErrors, setValidationErrors] = useState<DiagramValidationError[]>([]);
     
     // Load the project and its diagram from the backend
     useEffect(() => {
@@ -121,10 +128,27 @@ export default function Editor() {
 
     }, [projectId]);
 
+    useEffect(() => {
+
+        if (!diagram) {
+            setValidationErrors([]);
+            return;
+        }
+
+        const errors = validateDiagram(diagram);
+
+        setValidationErrors(errors);
+    }, [diagram]);
+
     // Save the current diagram to the backend
     async function handleSave() {
 
         if (!diagram || !projectId || !diagramId) {
+            return;
+        }
+        
+        if (validationErrors.length > 0) {
+            setError("Please fix all validation errors before saving.");
             return;
         }
 
@@ -517,7 +541,7 @@ export default function Editor() {
 
         const newForeignKey: ForeignKey = {
             id: crypto.randomUUID(),
-            name: `${sourceTable.name}_${sourceColumn.name}_fk}`,
+            name: `${sourceTable.name}_${sourceColumn.name}_fk`,
             sourceTableId: sourceTable.id,
             sourceColumnId: sourceColumn.id,
             targetTableId: targetTable.id,
@@ -636,20 +660,57 @@ export default function Editor() {
 
             <div className="editor-save-bar">
 
+                <div className="validation-summary">
+
+                    {validationErrors.length === 0 ? (
+
+                        <span className="validation-success">
+                            ✓ No validation errors
+                        </span>
+                    ) : (
+
+                        <span className="validation-warning">
+                            ⚠ {validationErrors.length} validation error(s) found
+                        </span>
+
+                    )}
+                </div>
+
                 {error && (
                     <span className="editor-error">
                         {error}
                     </span>
                 )}
 
-                <button
+                <button 
                     onClick={handleSave}
-                    disabled={saving}
+                    disabled={saving || validationErrors.length > 0}
                 >
                     {saving ? "Saving..." : "Save Diagram"}
                 </button>
 
             </div>
+
+            {validationErrors.length > 0 && (
+
+                <div className="validation-panel">
+
+                    <h3>Schema Validation</h3>
+
+                    <p>
+                        Fix the following issues before saving the diagram.
+                    </p>
+
+                    <ul>
+                        {validationErrors.map((validationError, index) => (
+                            <li key={`${validationError.tableId ?? ""}-${validationError.columnId ?? ""}-${validationError.foreignKeyId ?? ""}-${index}`}>
+                                {validationError.message}
+                            </li>
+                        ))}
+                    </ul>
+
+                </div>
+            )}
 
             <div className="editor-workspace">
 
@@ -758,7 +819,7 @@ export default function Editor() {
                             </button>
 
                         </div>
-                        
+
                     </div>
 
                 </div>
