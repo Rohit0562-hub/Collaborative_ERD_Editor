@@ -1,12 +1,24 @@
 import type { DashboardProject } from "../../data/dashboardData";
 
-type PorjectCardProps = {
+type ProjectCardProps = {
     project: DashboardProject;
+    onClick: () => void;
 };
 
-export default function ProjectCard({ project }: PorjectCardProps) {
+export default function ProjectCard({ project, onClick }: ProjectCardProps) {
     return (
-        <article className="project-card">
+        <article 
+            className="project-card"
+            onClick={onClick}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onClick();
+                }
+            }}
+        >
 
             <div className="project-preview">
 
@@ -47,7 +59,7 @@ export default function ProjectCard({ project }: PorjectCardProps) {
 
                 <div className="project-card-footer">
 
-                    <span className={`project-category. ${project.category.toUpperCase()}`}>
+                    <span className={`project-category ${project.category.toUpperCase()}`}>
                         {project.category.toUpperCase()}
                     </span>
 

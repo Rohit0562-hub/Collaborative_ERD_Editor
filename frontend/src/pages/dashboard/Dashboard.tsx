@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 import {
@@ -30,6 +30,7 @@ import "../../styles/dashboard.css";
 export default function Dashboard() {
 
     const { user } = useAuth();
+    const navigate = useNavigate();
 
     const [projects, setProjects] = useState<DashboardProject[]>([]);
     const [loadingProjects, setLoadingProjects] = useState(true);
@@ -105,6 +106,10 @@ export default function Dashboard() {
         }
     }
 
+    function handleOpenProject(projectId: string) {
+        navigate(`/editor/${projectId}`);
+    }
+
     return (
         <div className="dashboard-page">
 
@@ -172,7 +177,10 @@ export default function Dashboard() {
                         </div>
                     ) : (
 
-                    <ProjectList projects={projects} />
+                    <ProjectList 
+                        projects={projects} 
+                        onOpenProject={handleOpenProject}
+                    />
 
                     )}
 
