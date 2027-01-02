@@ -1,4 +1,3 @@
-
 import {
     ReactFlow,
     Background,
@@ -27,6 +26,11 @@ type EditorCanvasProps = {
     setEdges: Dispatch<SetStateAction<Edge[]>>;
     onNodeSelect: (nodeId: string) => void;
     onConnect: (connection: Connection) => void;
+    onNodeDragStart: () => void;
+    onNodeDragStop: (
+        draggedNode: TableFlowNode,
+        allNodes: TableFlowNode[]
+    ) => void;
 };
 
 const nodeTypes = {
@@ -39,7 +43,9 @@ export default function EditorCanvas({
     setNodes,
     setEdges,
     onNodeSelect,
-    onConnect
+    onConnect,
+    onNodeDragStart, 
+    onNodeDragStop
 }: EditorCanvasProps) {
 
     function handleNodesChange(changes: NodeChange<TableFlowNode>[]) {
@@ -69,6 +75,12 @@ export default function EditorCanvas({
                     onNodeSelect(node.id);
                 }}
                 onConnect={onConnect}
+
+                onNodeDragStart={onNodeDragStart}
+                
+                onNodeDragStop={(_, node, allNodes) => {
+                    onNodeDragStop(node, allNodes);
+                }}
 
                 /* Canvas positioning */
                 fitView

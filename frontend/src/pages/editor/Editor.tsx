@@ -19,6 +19,11 @@ import {
     type DiagramValidationError
 } from "../../utils/diagramValidator";
 
+import {
+    addToHistory,
+    cloneDiagram
+} from "../../utils/diagramHistory";
+
 import "../../styles/editor.css";
 
 // Convert the diagram tables into React Flow nodes
@@ -77,6 +82,9 @@ export default function Editor() {
     const [validationErrors, setValidationErrors] = useState<DiagramValidationError[]>([]);
 
     const [validationTarget, setValidationTarget] = useState<{tableId: string; columnId?: string;} | null>(null);
+
+    const [undoStack, setUndoStack] = useState<ERDiagram[]>([]);
+    const [redoStack, setRedoStack] = useState<ERDiagram[]>([]);
     
     // Load the project and its diagram from the backend
     useEffect(() => {
@@ -141,6 +149,50 @@ export default function Editor() {
 
         setValidationErrors(errors);
     }, [diagram]);
+
+    useEffect(() => {
+        
+        function handleKeyboardShortcuts(event: KeyboardEvent) {
+
+            const activeElement = document.activeElement;
+
+            //Dont intercept shortcuts while typing
+            if (
+                activeElement instanceof HTMLLIElement && (
+                    activeElement.tagName === "INPUT" ||
+                    activeElement.tagName === "TEXTAREA" ||
+                    activeElement.tagName === "SELECT" ||
+                    activeElement.isContentEditable
+                )
+            ) {
+                return;
+            }
+
+            const isMac = navigator.platform.toUpperCase().includes("MAC");
+
+            const modifiedPressed = isMac
+                ? event.metaKey
+                : event.ctrlKey;
+            
+            if (!modifiedPressed || event.key.toLowerCase() !== "z") {
+                return;
+            }
+
+            event.preventDefault();
+
+            if (event.shiftKey) {
+                handleRedo();
+            } else {
+                handleRedo();
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyboardShortcuts);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyboardShortcuts);
+        };
+    }, [undoStack, redoStack, diagram]);
 
     // Save the current diagram to the backend
     async function handleSave() {
@@ -229,6 +281,8 @@ export default function Editor() {
             ]
         };
 
+        recordHistory();
+
         // Add the table to the diagram
         setDiagram((current) => {
 
@@ -265,6 +319,8 @@ export default function Editor() {
 
     // Update a table in both the diagram and React Flow
     function updateTable(tableId: string, updatedTable: ERTable) {
+
+        recordHistory();
 
         setDiagram((current) => {
 
@@ -561,6 +617,8 @@ export default function Editor() {
             }
         };
 
+        recordHistory();
+
         setDiagram((current) => {
 
             if (!current) {
@@ -598,6 +656,8 @@ export default function Editor() {
         if (!savedDiagram) {
             return;
         }
+
+        recordHistory();
 
         setDiagram(savedDiagram);
 
@@ -656,6 +716,109 @@ export default function Editor() {
             tableId,
             columnId
         });
+    }
+
+    //Save the current diagram before making a change
+    function recordHistory() {
+
+        if (!diagram){
+            return;
+        }
+
+        setUndoStack((current) => 
+            addToHistory(current, diagram)
+        );
+
+        //A new edit clears the redo history
+        setRedoStack([]);
+    }
+
+    function handleUndo() {
+        if (!diagram || undoStack.length === 0) {
+            return;
+        }
+
+        //Get the previous diagram state
+        const preivousDiagram = undoStack[undoStack.length - 1];
+
+        //Store the current state for redo
+        setRedoStack((current) => [
+            ...current,
+            cloneDiagram(diagram)
+        ]);
+
+        //Removed the restored state from undo history
+        setUndoStack((current) => current.slice(0,1));
+
+        //Restore the previous diagram
+        const restoredDiagram = cloneDiagram(preivousDiagram);
+
+        setDiagram(restoredDiagram);
+
+        //Synchronize React Flow
+        setNodes(createInitialNodes(restoredDiagram));
+        setEdges(createInitialEdges(restoredDiagram));
+    }
+
+    function handleRedo() {
+        if (!diagram || redoStack.length === 0) {
+            return; 
+        }
+
+        //Get the next diagram state
+        const nextDiagram = redoStack[redoStack.length - 1];
+
+        //Store the current state for undo
+        setUndoStack((current) =>
+            addToHistory(current, diagram)
+        );
+
+        //Remove the restored state from undo history
+        setRedoStack((current) => current.slice(0, -1));
+
+        //Restore the next diagram
+        const restoredDiagram = cloneDiagram(nextDiagram);
+
+        setDiagram(restoredDiagram);
+
+        //Synchronize React Flow
+        setNodes(createInitialNodes(restoredDiagram));
+        setEdges(createInitialEdges(restoredDiagram));
+    }
+
+    function handleNodeDragStart() {
+        recordHistory();
+    }
+
+    function handleNodeDragStop(
+        draggedNode: TableFlowNode,
+        allNodes: TableFlowNode[]
+    ) {
+        if (!diagram) {
+            return;
+        }
+
+        const updatedDiagram: ERDiagram = {
+            ...diagram,
+
+            tables: diagram.tables.map((table) => {
+                const node = allNodes.find(
+                    (item) => item.id === table.id
+                );
+
+                if (!node) {
+                    return table;
+                }
+
+                return {
+                    ...table,
+                    x: node.position.x,
+                    y: node.position.y
+                };
+            })
+        };
+
+        setDiagram(updatedDiagram);
     }
 
     // Get the currently selected table
@@ -733,6 +896,26 @@ export default function Editor() {
                     </span>
                 )}
 
+                <div className="history-buttons">
+                    <button 
+                        type="button"
+                        onClick={handleUndo}
+                        disabled={undoStack.length === 0}
+                        title="Undo (Cmd/Ctrl + Z)"
+                    >
+                        ↶ Undo
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleRedo}
+                        disabled={redoStack.length === 0}
+                        title="Redo (Cmd/Ctrl + shift + Z)"
+                    >
+                        ↷ Redo
+                    </button>
+                </div>
+
                 <button 
                     onClick={handleSave}
                     disabled={saving || validationErrors.length > 0}
@@ -794,6 +977,8 @@ export default function Editor() {
                         setEdges={setEdges}
                         onNodeSelect={handleSelectTable}
                         onConnect={handleConnect}
+                        onNodeDragStart={handleNodeDragStart}
+                        onNodeDragStop={handleNodeDragStop}
                     />
 
                 </main>
