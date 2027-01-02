@@ -1,6 +1,10 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { ERTable, Column } from "../../types/erd";
+
+type ValidationTarget = {
+    tableId: string;
+    columnId?: string;
+};
 
 type EditorSidebarProps = {
     tables: ERTable[];
@@ -15,6 +19,7 @@ type EditorSidebarProps = {
         updates: Partial<Column>
     ) => void;
     onDeleteColumn: (tableId: string, columnId: string) => void;
+    validationTarget: ValidationTarget | null;
 };
 
 const dataTypes = [
@@ -37,7 +42,8 @@ export default function EditorSidebar({
     onRenameTable,
     onAddColumn,
     onUpdateColumn,
-    onDeleteColumn
+    onDeleteColumn,
+    validationTarget
 }: EditorSidebarProps) {
 
     const [search, setSearch] = useState("");
@@ -50,6 +56,16 @@ export default function EditorSidebar({
     const selectedColumn = selectedTable?.columns.find(
         (column) => column.id === selectedColumnId
     ) ?? selectedTable?.columns[0];
+
+    useEffect(() => {
+        if (!validationTarget) {
+            return;
+        }
+
+        if (validationTarget.tableId === selectedTable?.id) {
+            setSelectedColumnId(validationTarget.columnId ?? null);
+        }
+    }, [validationTarget, selectedTable?.id]);
 
     return (
         <aside className="editor-sidebar">

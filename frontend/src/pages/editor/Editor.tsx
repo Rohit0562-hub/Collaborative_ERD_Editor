@@ -74,7 +74,9 @@ export default function Editor() {
     const [sourceColumnId, setSourceColumnId] = useState("");
     const [targetColumnId, setTargetColumnId] = useState("");
 
-    const [ validationErrors, setValidationErrors] = useState<DiagramValidationError[]>([]);
+    const [validationErrors, setValidationErrors] = useState<DiagramValidationError[]>([]);
+
+    const [validationTarget, setValidationTarget] = useState<{tableId: string; columnId?: string;} | null>(null);
     
     // Load the project and its diagram from the backend
     useEffect(() => {
@@ -607,6 +609,55 @@ export default function Editor() {
         );
     }
 
+    function handleValidationErrorClick(
+        validationError: DiagramValidationError
+    ) {
+
+        if (!diagram) {
+            return;
+        }
+
+        let tableId = validationError.tableId;
+        let columnId = validationError.columnId;
+
+        if (validationError.foreignKeyId) {
+
+            const foreignKey = diagram.foreignKeys.find(
+                (fk) => fk.id === validationError.foreignKeyId
+            );
+
+            if (foreignKey) {
+
+                const sourceTable = diagram.tables.find(
+                    (table) => table.id === foreignKey.sourceTableId
+                );
+
+                const sourceColumnExists = sourceTable?.columns.some(
+                    (column) => column.id === foreignKey.sourceColumnId
+                );
+
+                if (sourceColumnExists) {
+                    tableId = foreignKey.sourceTableId;
+                    columnId = foreignKey.sourceColumnId;
+                } else {
+                    tableId = foreignKey.targetTableId;
+                    columnId = foreignKey.targetColumnId;
+                }
+            }
+        }
+
+        if (!tableId) {
+            return;
+        }
+
+        handleSelectTable(tableId);
+
+        setValidationTarget({
+            tableId,
+            columnId
+        });
+    }
+
     // Get the currently selected table
     const selectedTable = diagram?.tables.find(
         (table) => table.id === selectedTableId
@@ -703,8 +754,16 @@ export default function Editor() {
 
                     <ul>
                         {validationErrors.map((validationError, index) => (
-                            <li key={`${validationError.tableId ?? ""}-${validationError.columnId ?? ""}-${validationError.foreignKeyId ?? ""}-${index}`}>
-                                {validationError.message}
+                            <li key={index}>
+                                <button
+                                    type="button"
+                                    className="validation-error-button"
+                                    onClick={()=>
+                                        handleValidationErrorClick(validationError)
+                                    }
+                                >
+                                    {validationError.message}
+                                </button>
                             </li>
                         ))}
                     </ul>
@@ -723,6 +782,7 @@ export default function Editor() {
                     onAddColumn={handleAddColumn}
                     onUpdateColumn={handleUpdateColumn}
                     onDeleteColumn={handleDeleteColumn}
+                    validationTarget={validationTarget}
                 />
 
                 <main className="editor-main">

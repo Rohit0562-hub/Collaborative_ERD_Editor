@@ -849,3 +849,17 @@ body {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+.validation-error-button {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+    color: #991b1b;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.validation-error-button:hover {
+    text-decoration: underline;
+}
